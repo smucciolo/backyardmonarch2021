@@ -1,4 +1,4 @@
-#2021 backyard gardens: communuity analysis
+#2021 backyard gardens: community analysis
   #permanovas and diversity indices
 
 library(tidyverse)
@@ -105,19 +105,10 @@ anova(herb_betadisper)
 TukeyHSD(herb_betadisper)
   #difference in variance is being driven by syriaca
 
-#unequal variance - need to transform data
-  #log transform matrix then use bray curtis and see if that helps
-log.herb.matrix<-log(herb.matrix+1)
+#ideally, dispersion would be equal across groups -- that way we are confident the community centroids are different
+  #aphid abundance varies strongly between species, and might be skewing this...
 
-herb.log.perm<-adonis2(log.herb.matrix~SPECIES,data=herb_perm, method="bray")
-print(herb.log.perm)
-
-herb.log.dist<-vegdist(log.herb.matrix, data="bray",na.rm=TRUE)
-
-herb.log.betadisper<-betadisper(herb.log.dist,group=herb_perm$SPECIES)
-anova(herb.log.betadisper)
-
-#herbivore permanova, no aphids — will that fix variance problem? ####
+#herbivore permanova without aphid — will that fix variance problem? ####
 #what if i got rid of the aphids? 
 herb_perm_noaphids<-herb_perm %>% dplyr::select(-c(8:14))
 
@@ -293,17 +284,6 @@ herb_final_subset <- herb_coverage_estimates %>% group_by(Assemblage, Order.q) %
             n=1,
             with_ties = FALSE)
 
-# # GROUPING BY LOCATION
-herb_site_iNEXT_data <- t(as.data.frame(rowsum(herb_family,group=herb_div$location)))
-herb_site_iNEXT <- iNEXT(herb_site_iNEXT_data, q=c(0,1,2), datatype="abundance")
-herb_site_coverage_estimates <- herb_site_iNEXT[["iNextEst"]][["coverage_based"]]
-min(herb_site_iNEXT[["DataInfo"]][["SC"]])
-#0.9942 minimum
-
-herb_site_final_subset <- herb_site_coverage_estimates %>% group_by(Assemblage, Order.q) %>% 
-  slice_min(abs(SC - min(herb_site_iNEXT[["DataInfo"]][["SC"]])),
-            n=1,
-            with_ties = FALSE)
 #pollinator diversity ####
 poll_div <- poll_full
   
@@ -346,27 +326,12 @@ poll_final_subset <- poll_coverage_estimates %>% group_by(Assemblage, Order.q) %
             n=1,
             with_ties = FALSE)
 
-# # GROUPING BY LOCATION
-poll_site_iNEXT_data <- t(as.data.frame(rowsum(poll_family,group=poll_div$location)))
-poll_site_iNEXT <- iNEXT(poll_site_iNEXT_data, q=c(0,1,2), datatype="abundance")
-poll_site_coverage_estimates <- poll_site_iNEXT[["iNextEst"]][["coverage_based"]]
-min(poll_site_iNEXT[["DataInfo"]][["SC"]])
-#even lower: 0.625
-
-poll_site_final_subset <- poll_site_coverage_estimates %>% group_by(Assemblage, Order.q) %>% 
-  slice_min(abs(SC - min(poll_site_iNEXT[["DataInfo"]][["SC"]])),
-            n=1,
-            with_ties = FALSE)
-
 #predator diversity ####
 pred_div <- pred_full
 
 #keeping important col names
 colnames(pred_div)[2]<-"location"
 colnames(pred_div)[3]<-"species"
-
-#get rid of rows with nothing in them
-
 
 #getting rid of extra rows
 pred_div<-pred_div[-c(1:2),]
@@ -420,19 +385,6 @@ pred_final_subset <- pred_coverage_estimates %>% group_by(Assemblage, Order.q) %
   slice_min(abs(SC - min(pred_iNEXT[["DataInfo"]][["SC"]])),
             n=1,
             with_ties = FALSE)
-
-# # GROUPING BY LOCATION
-pred_site_iNEXT_data <- t(as.data.frame(rowsum(pred_family,group=pred_div$location)))
-pred_site_iNEXT <- iNEXT(pred_site_iNEXT_data, q=c(0,1,2), datatype="abundance")
-pred_site_coverage_estimates <- pred_site_iNEXT[["iNextEst"]][["coverage_based"]]
-min(pred_site_iNEXT[["DataInfo"]][["SC"]])
-#0.9336
-
-pred_site_final_subset <- pred_site_coverage_estimates %>% group_by(Assemblage, Order.q) %>% 
-  slice_min(abs(SC - min(pred_site_iNEXT[["DataInfo"]][["SC"]])),
-            n=1,
-            with_ties = FALSE)
-
 
 #full diversity ####
 
@@ -527,32 +479,11 @@ full_final_subset <- full_coverage_estimates %>% group_by(Assemblage, Order.q) %
             n=1,
             with_ties = FALSE)
 
-# # GROUPING BY LOCATION
-full_site_iNEXT_data <- t(as.data.frame(rowsum(full_family,group=full_div$location)))
-full_site_iNEXT <- iNEXT(full_site_iNEXT_data, q=c(0,1,2), datatype="abundance")
-full_site_coverage_estimates <- full_site_iNEXT[["iNextEst"]][["coverage_based"]]
-min(full_site_iNEXT[["DataInfo"]][["SC"]])
-
-#pulling final subset closest to minimum sample coverage
-full_site_final_subset <- full_site_coverage_estimates %>% group_by(Assemblage, Order.q) %>% 
-  slice_min(abs(SC - min(full_site_iNEXT[["DataInfo"]][["SC"]])),
-            n=1,
-            with_ties = FALSE)
-
 #diversity analysis summaries ####
 print(full_final_subset)
-print(full_site_final_subset,n=30)
 print(herb_final_subset, digits=3)
-print(herb_site_final_subset,n=30)
 print(pred_final_subset)
-print(pred_site_final_subset,n=30)
 print(poll_final_subset)
-print(poll_site_final_subset,n=30)
-  #things to change: update methods (left aphids in, update stats about hill number choices & justication)
-    #update tables including estimate, m, and confidence intervals
-    #put location tables in supplemental because they are beefy!!
-    #come up with some summary stats about sampling coverage: most groups well sampled, how much did coverage vary between milkweed and sites?
-
 
 #permanova summaries ####
 print(full.perm)
